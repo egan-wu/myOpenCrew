@@ -1,3 +1,10 @@
 crewai
 crewai[tools]
 python-dotenv
+
+# Knowledge Base
+chromadb
+openai                  # text-embedding-3-small for ChromaDB
+
+# Simulation model dependencies (used by Simulation Engineer output)
+numpy

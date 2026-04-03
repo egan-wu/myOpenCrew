@@ -1,0 +1,71 @@
+team:
+  operation_mode: B  # B = Orchestrator-driven | C = Human-in-the-loop
+
+  agents:
+    system_architect:
+      provider: anthropic          # anthropic | openai | google
+      model: claude-sonnet-4-6
+      api_key: "${ARCHITECT_API_KEY}"
+
+    simulation_engineer:
+      provider: anthropic
+      model: claude-sonnet-4-6
+      api_key: "${SIM_API_KEY}"
+
+    verification_engineer:
+      provider: anthropic
+      model: claude-sonnet-4-6
+      api_key: "${VERIF_API_KEY}"
+
+    performance_analyst:
+      provider: anthropic
+      model: claude-sonnet-4-6
+      api_key: "${PERF_API_KEY}"
+
+    knowledge_engineer:
+      provider: anthropic
+      model: claude-haiku-4-5      # lighter model for KB ops (read/write/classify)
+      api_key: "${KB_API_KEY}"
+
+    test_coordinator:
+      provider: anthropic
+      model: claude-sonnet-4-6
+      api_key: "${COORD_API_KEY}"
+
+    orchestrator:
+      provider: anthropic
+      model: claude-sonnet-4-6
+      api_key: "${ORCH_API_KEY}"
+
+infrastructure:
+  message_queue:
+    type: in_process              # in_process | redis (future)
+    max_queue_size: 500
+    worker_concurrency: 1         # 1 = sequential processing (safe default)
+
+  knowledge_base:
+    vector_db: chromadb
+    persist_directory: "./kb_store"
+    embedding_model: "text-embedding-3-small"  # openai embedding; override per provider
+    collection_names:
+      architecture_patterns: "kb_arch_patterns"
+      algorithm_analysis:    "kb_algo_analysis"
+      team_decisions:        "kb_team_decisions"
+      experiment_results:    "kb_experiment_results"
+      external_references:   "kb_external_refs"
+      error_patterns:        "kb_error_patterns"
+    duplicate_similarity_threshold: 0.85   # triggers duplicate-detection prompt
+
+  project_log:
+    format: jsonl
+    directory: "./project_log"
+    git_commit_on_phase_transition: true
+    message_body_directory: "./project_log/messages"
+
+test_coordinator:
+  coverage_matrix_debounce_minutes: 10  # 0 = immediate update
+                                         # GATE-relevant events always bypass
+
+performance_analyst:
+  sensitivity_trigger_threshold_pct: 20  # auto-trigger sensitivity analysis
+                                          # when any §6 metric deviates > N% from target

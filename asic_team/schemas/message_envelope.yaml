@@ -1,0 +1,198 @@
+# Message Envelope Schema
+# All inter-agent communication must conform to this structure.
+# Agents generate YAML; infrastructure layer stores as JSON.
+
+message:
+  # --- Routing ---
+  id: "MSG-<ISO-timestamp>-<4-char-random>"  # e.g. MSG-20260402T143022-A3F7
+  thread_id: "THD-<origin-msg-id>"           # same thread_id for a back-and-forth
+                                              # new topic: thread_id = own id
+  from: "<agent_role>"
+    # valid values: system_architect | simulation_engineer | verification_engineer
+    #               performance_analyst | knowledge_engineer | test_coordinator
+    #               orchestrator | human
+  to: "<agent_role | broadcast>"
+
+  # --- Classification ---
+  type: "<message_type>"
+    # REQUEST       requires: [TASK] [INPUT] [EXPECTED OUTPUT] [DEADLINE]
+    # REPORT        requires: [SUMMARY] [KEY FINDINGS] [NEXT STEPS]
+    # BUG_REPORT    requires: [CLASS] [FAILING SCENARIO] [EVIDENCE] [IMPACT] [SUGGESTED ACTION]
+    # QUERY         requires: [QUESTION] [CONTEXT] [URGENCY]
+    # QUERY_RESULT  requires: [ANSWER] [SOURCE] [CONFIDENCE] [LIMITATIONS]
+    # ALERT         requires: [OBSERVATION] [IMPLICATION]
+    # GATE_STATUS   requires: [GATE] [STATUS] [BLOCKING ITEMS] [ACCEPTED RISKS]
+    # DECISION      requires: [OQ_RESOLVED] [DECISION SUMMARY BLOCK] [AFFECTED AGENTS]
+    # MODE_CHANGE   requires: [NEW_MODE] [EFFECTIVE_FROM] [REASON]
+
+  priority: "<level>"
+    # critical  = gate failure, P0 test failure, blocking OQ — bypasses debounce
+    # high      = new report ready, model version update
+    # normal    = routine notification, query result
+    # low       = FYI, knowledge base updates
+
+  # --- Version Context ---
+  context:
+    spec_version: "X.Y"
+    model_version: "vMAJOR.MINOR"   # omit if not applicable
+    matrix_version: "M.N"           # omit if not applicable
+
+  # --- Content ---
+  subject: "<one-line summary>"
+  body: |
+    <semi-structured text with mandatory sections per message type>
+
+  # --- Attachments ---
+  attachments:
+    - type: "report | code | spec | kb_entry"
+      ref: "<file path or KB-DOMAIN-NNN>"
+
+  # --- Action ---
+  requires_action: true | false
+  action_deadline: "immediate | next_milestone | none"
+
+# ─────────────────────────────────────────────
+# Broadcast Policy
+# ─────────────────────────────────────────────
+broadcast_policy:
+  allowed:
+    - REPORT
+    - ALERT
+    - GATE_STATUS
+    - DECISION
+    - MODE_CHANGE
+  forbidden:
+    - REQUEST      # must have explicit owner
+    - BUG_REPORT   # has designated responsible agent
+    - QUERY        # must target specific agent
+    - QUERY_RESULT # relevant only to requester
+
+# ─────────────────────────────────────────────
+# Project Log Line Schema (JSONL)
+# ─────────────────────────────────────────────
+project_log_line:
+  timestamp: "ISO-8601"
+  phase: "0-5"
+  msg_id: "MSG-..."
+  thread_id: "THD-..."
+  from: "<role>"
+  to: "<role | broadcast>"
+  type: "<message_type>"
+  priority: "<level>"
+  subject: "<one-line>"
+  spec_version: "X.Y"
+  model_version: "vX.Y"
+  triggered_by: "<msg_id | null>"
+
+# ─────────────────────────────────────────────
+# Message Body Templates (per type)
+# ─────────────────────────────────────────────
+body_templates:
+
+  REQUEST: |
+    [TASK]
+    <what the receiving agent must produce>
+
+    [INPUT]
+    <artifacts being handed off — file paths or KB entry IDs>
+
+    [EXPECTED OUTPUT]
+    <format and content of the deliverable>
+
+    [DEADLINE]
+    immediate | next_milestone | <ISO date>
+
+  REPORT: |
+    [SUMMARY]
+    <2–3 sentence executive summary>
+
+    [KEY FINDINGS]
+    - finding 1
+    - finding 2
+
+    [NEXT STEPS]
+    - action 1 → owner
+    - action 2 → owner
+
+  BUG_REPORT: |
+    [CLASS]
+    A | B | C | D
+
+    [FAILING SCENARIO]
+    <test ID or scenario description>
+
+    [EVIDENCE]
+    <inputs, expected output, actual output, event trace snippet>
+
+    [IMPACT]
+    <which spec requirements are affected, gate implications>
+
+    [SUGGESTED ACTION]
+    <what the receiving agent should investigate or fix>
+
+  QUERY: |
+    [QUESTION]
+    <precise question>
+
+    [CONTEXT]
+    <why this is needed, which OQ or task it unblocks>
+
+    [URGENCY]
+    blocking | non-blocking
+
+  QUERY_RESULT: |
+    [ANSWER]
+    <direct answer to the question>
+
+    [SOURCE]
+    <KB entry ID, file path, or external reference>
+
+    [CONFIDENCE]
+    high | medium | low
+
+    [LIMITATIONS]
+    <known gaps or caveats in this answer>
+
+  GATE_STATUS: |
+    [GATE]
+    1 | 2 | 3 | 4
+
+    [STATUS]
+    PASS | FAIL | CONDITIONAL
+
+    [BLOCKING ITEMS]
+    - item 1 — owner
+    - item 2 — owner
+
+    [ACCEPTED RISKS]
+    - [ACCEPTED RISK: GATE-N-R1] <description> — accepted by <role>
+
+  DECISION: |
+    [OQ_RESOLVED]
+    OQ-X
+
+    [DECISION SUMMARY BLOCK]
+    Decision  : <what was decided>
+    Rationale : <why this option was chosen>
+    Discarded : <alternatives rejected and why>
+    Spec Refs : <sections updated>
+
+    [AFFECTED AGENTS]
+    - agent_role: <what they need to do>
+
+  ALERT: |
+    [OBSERVATION]
+    <what was observed>
+
+    [IMPLICATION]
+    <what this means for the current phase or downstream work>
+
+  MODE_CHANGE: |
+    [NEW_MODE]
+    B | C
+
+    [EFFECTIVE_FROM]
+    <ISO timestamp>
+
+    [REASON]
+    <why the mode is changing>
