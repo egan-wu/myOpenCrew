@@ -2,3 +2,6 @@ venv/
 .env
 __pycache__/
 *.pyc
+demo_output/
+kb_store/
+project_log/
