@@ -15,6 +15,11 @@ Outputs written to: <repo_root>/demo_output/
 Usage:
   cd <repo_root>
   python asic_team/run_demo.py
+
+LLM Backend:
+  Default: ollama/llama3.1  (local, no API key needed)
+  Override via env: ASIC_LLM_MODEL=ollama/mistral
+  Cloud fallback:   ASIC_LLM_MODEL=anthropic/claude-sonnet-4-6
 """
 
 import os
@@ -39,7 +44,10 @@ Design a parameterizable N-bit synchronous up-counter (default N=8) with:
   - Single clock domain; no asynchronous paths
 """
 
-MODEL_ID = "anthropic/claude-sonnet-4-6"   # LiteLLM string; crewAI resolves via ANTHROPIC_API_KEY
+# LiteLLM model string — override with ASIC_LLM_MODEL env var
+# Local:  "ollama/llama3.1", "ollama/mistral", "ollama/llama3.2"
+# Cloud:  "anthropic/claude-sonnet-4-6", "google/gemini-2.5-pro"
+MODEL_ID = os.getenv("ASIC_LLM_MODEL", "ollama/llama3.1")
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -55,6 +63,8 @@ def make_agent(role_key: str, role_name: str, goal: str) -> Agent:
         verbose=True,
         allow_delegation=False,
         llm=MODEL_ID,
+        max_iter=5,          # prevent infinite loops on local models
+        max_retry_limit=2,
     )
 
 
@@ -68,6 +78,7 @@ def main():
         print(f"  {line}")
     print()
     print(f"Agents : System Architect → Simulation Engineer → Verification Engineer")
+    print(f"LLM    : {MODEL_ID}")
     print(f"Mode   : Sequential (MODE C equivalent — each agent sees prior output)")
     print(f"Output : {OUTPUT_DIR}")
     print("=" * 70)
@@ -191,7 +202,25 @@ Tag all outputs [PLAN: UNAPPROVED] (no human has reviewed the plan yet).
         verbose=True,
     )
 
-    crew.kickoff()
+    result = crew.kickoff()
+
+    # crewAI v1.x: output_file is written by the framework, but
+    # as a fallback we also capture task outputs and write them manually.
+    outputs = [
+        ("spec_v1.0.md",     spec_task),
+        ("counter_model.py", sim_task),
+        ("test_counter.py",  verif_task),
+    ]
+    for filename, task in outputs:
+        path = OUTPUT_DIR / filename
+        if not path.exists() or path.stat().st_size == 0:
+            # Manually write the task output if crewAI didn't
+            raw = getattr(task, "output", None)
+            content = None
+            if raw is not None:
+                content = getattr(raw, "raw", None) or str(raw)
+            if content:
+                path.write_text(content, encoding="utf-8")
 
     print()
     print("=" * 70)
