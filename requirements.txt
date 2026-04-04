@@ -6,5 +6,9 @@ python-dotenv
 chromadb
 openai                  # text-embedding-3-small for ChromaDB
 
+# LLM providers
+litellm
+google-genai>=1.0       # Gemini native provider for crewAI
+
 # Simulation model dependencies (used by Simulation Engineer output)
 numpy

@@ -1,41 +1,39 @@
 team:
   operation_mode: B  # B = Orchestrator-driven | C = Human-in-the-loop
 
+  # Local Ollama backend (default) — no API key required
+  # To switch to cloud: set ASIC_LLM_MODEL=anthropic/claude-sonnet-4-6
+  local_model: "ollama/gemma4:latest"   # gemma4 8B, 128K context
+
   agents:
     system_architect:
-      provider: anthropic          # anthropic | openai | google
-      model: claude-sonnet-4-6
-      api_key: "${ARCHITECT_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
+      # cloud fallback: anthropic/claude-sonnet-4-6
 
     simulation_engineer:
-      provider: anthropic
-      model: claude-sonnet-4-6
-      api_key: "${SIM_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
 
     verification_engineer:
-      provider: anthropic
-      model: claude-sonnet-4-6
-      api_key: "${VERIF_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
 
     performance_analyst:
-      provider: anthropic
-      model: claude-sonnet-4-6
-      api_key: "${PERF_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
 
     knowledge_engineer:
-      provider: anthropic
-      model: claude-haiku-4-5      # lighter model for KB ops (read/write/classify)
-      api_key: "${KB_API_KEY}"
+      provider: ollama
+      model: gemma4:latest   # same model; lighter tasks don't need a separate one locally
 
     test_coordinator:
-      provider: anthropic
-      model: claude-sonnet-4-6
-      api_key: "${COORD_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
 
     orchestrator:
-      provider: anthropic
-      model: claude-sonnet-4-6
-      api_key: "${ORCH_API_KEY}"
+      provider: ollama
+      model: gemma4:latest
 
 infrastructure:
   message_queue:
